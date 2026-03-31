@@ -160,5 +160,53 @@ RSpec.describe Terminus::Aspects::Screens::Shoter do
         )
       end
     end
+
+    context "with javascript error" do
+      subject(:shoter) { described_class.new browser: }
+
+      before do
+        allow(instance).to receive(:create_page).and_raise(Ferrum::JavaScriptError.new(nil, "Danger!"))
+      end
+
+      it "quits browser instance" do
+        shoter.call content, path
+        expect(instance).to have_received(:quit)
+      end
+
+      it "logs debug message" do
+        shoter.call content, path
+        expect(logger.reread).to match(/DEBUG.+Screen shoter has javascript error: Danger!/)
+      end
+
+      it "answers failure" do
+        expect(shoter.call(content, path)).to be_failure(
+          "Unable to capture screenshot due to a JavaScript error on the page."
+        )
+      end
+    end
+
+    context "with ferrum error" do
+      subject(:shoter) { described_class.new browser: }
+
+      before do
+        allow(instance).to receive(:create_page).and_raise(Ferrum::Error, "Danger!")
+      end
+
+      it "quits browser instance" do
+        shoter.call content, path
+        expect(instance).to have_received(:quit)
+      end
+
+      it "logs debug message" do
+        shoter.call content, path
+        expect(logger.reread).to match(/DEBUG.+Screen shoter has ferrum error: Danger!/)
+      end
+
+      it "answers failure" do
+        expect(shoter.call(content, path)).to be_failure(
+          "Unable to capture screenshot due to an unexpected browser error."
+        )
+      end
+    end
   end
 end

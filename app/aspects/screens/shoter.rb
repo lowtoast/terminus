@@ -48,11 +48,13 @@ module Terminus
           end
 
           Success output_path
+        rescue Ferrum::JavaScriptError => error then handle_javascript_error instance, error
         rescue Ferrum::BrowserError => error then handle_browser_error instance, error
         rescue Ferrum::DeadBrowserError => error then handle_dead_browser_error error
         rescue Ferrum::TimeoutError => error then handle_timeout_error instance, error
         rescue Ferrum::NoSuchTargetError => error then handle_no_such_target_error instance, error
         rescue Ferrum::ProcessTimeoutError => error then handle_process_timeout_error error
+        rescue Ferrum::Error => error then handle_ferrum_error instance, error
         end
 
         def handle_browser_error instance, error
@@ -95,6 +97,20 @@ module Terminus
 
           Failure "Unable to capture screenshot because the browser could not produce a " \
                   + %(websocket URL within #{seconds} #{"second".pluralize "s"}.)
+        end
+
+        def handle_javascript_error instance, error
+          instance.quit if instance
+          logger.debug { "Screen shoter has javascript error: #{error.message}" }
+
+          Failure "Unable to capture screenshot due to a JavaScript error on the page."
+        end
+
+        def handle_ferrum_error instance, error
+          instance.quit if instance
+          logger.debug { "Screen shoter has ferrum error: #{error.message}" }
+
+          Failure "Unable to capture screenshot due to an unexpected browser error."
         end
       end
     end
